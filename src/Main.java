@@ -41,7 +41,7 @@ public class Main {
                         if (contentInput.isEmpty()) {
                             cell.setContent(new NoneContent());
                         } else if (contentInput.startsWith("=")) {
-                            cell.setContent(new FormulaContent(contentInput));
+                            cell.setContent(new FormulaContent(contentInput, spreadsheet));
                         } else {
                             try {
                                 double num = Double.parseDouble(contentInput);

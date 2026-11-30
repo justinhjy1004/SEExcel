@@ -38,7 +38,7 @@ public class S2VFileManager {
                     if (token.startsWith("=")) {
                         // Formulas starting with '=' must have commas converted back to semicolons[cite: 10, 13]
                         String restoredFormula = token.replace(',', ';');
-                        cell.setContent(new FormulaContent(restoredFormula));
+                        cell.setContent(new FormulaContent(restoredFormula, spreadsheet));
                     } else if (isNumeric(token)) {
                         // Strictly numeric values become NumericalContent[cite: 10]
                         cell.setContent(new NumericalContent(Double.parseDouble(token)));

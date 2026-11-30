@@ -2,9 +2,12 @@ package model;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Spreadsheet {
     private final Map<Coordinate, Cell> cells;
+    private final Set<Coordinate> evaluating = new HashSet<>();
 
     public Spreadsheet() {
         this.cells = new HashMap<>();
@@ -68,5 +71,16 @@ public class Spreadsheet {
             temp = (temp / 26) - 1;
         }
         return columnName.toString();
+    }
+
+    public double evaluateCell(Coordinate coordinate) {
+        if (!evaluating.add(coordinate)) {
+            throw new CircularDependencyException("Circular dependency detected at cell: " + coordinate.column() + coordinate.row());
+        }
+        try {
+            return getCell(coordinate).getContent().getAsNumber();
+        } finally {
+            evaluating.remove(coordinate);
+        }
     }
 }

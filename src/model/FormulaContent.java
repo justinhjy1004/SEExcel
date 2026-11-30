@@ -1,12 +1,24 @@
 package model;
 
-// FormulaContent.java
+import model.expression.ExpressionFactory;
+import model.expression.Node;
+import parser.ExpressionBuilder;
+
 public class FormulaContent implements Content {
     private final String formula;
+    private final Node root;
 
     public FormulaContent(String input) {
-        // A formula is a mathematical relationship that always starts with the character '='[cite: 1].
+        this(input, null);
+    }
+
+    public FormulaContent(String input, Spreadsheet spreadsheet) {
         this.formula = input;
+        String expr = input.startsWith("=") ? input.substring(1) : input;
+
+        ExpressionBuilder builder = new ExpressionBuilder(new ExpressionFactory(spreadsheet));
+        builder.buildExpression(expr);
+        this.root = (Node) builder.getExpression();
     }
 
     @Override
@@ -16,7 +28,6 @@ public class FormulaContent implements Content {
 
     @Override
     public double getAsNumber() {
-        // TODO: Parse the formula string into operands/functions, compute the mathematical relationship, and return the resulting number[cite: 1, 2].
-        return 0.0;
+        return root.evaluate();
     }
 }
