@@ -57,4 +57,51 @@ public class FormulaIntegrationTest {
 
         assertEquals(18.0, sheet.getCell(Coordinate.fromString("D1")).getContent().getAsNumber(), DELTA);
     }
+
+    @Test
+    void testDisplayShowsComputedValues() {
+        Spreadsheet sheet = new Spreadsheet();
+        sheet.getCell(Coordinate.fromString("A1")).setContent(new NumericalContent(4));
+        sheet.getCell(Coordinate.fromString("B1")).setContent(new FormulaContent("=A1/8", sheet));
+        sheet.getCell(Coordinate.fromString("C1")).setContent(new TextContent("hello"));
+
+        assertEquals("4", sheet.getDisplayValue(Coordinate.fromString("A1")));
+        assertEquals("0.5", sheet.getDisplayValue(Coordinate.fromString("B1")));
+        assertEquals("hello", sheet.getDisplayValue(Coordinate.fromString("C1")));
+        assertEquals("", sheet.getDisplayValue(Coordinate.fromString("D1")));
+    }
+
+    @Test
+    void testDisplayShowsCycleErrorForEveryCellInTheLoop() {
+        Spreadsheet sheet = new Spreadsheet();
+        sheet.getCell(Coordinate.fromString("A1")).setContent(new FormulaContent("=B1+1", sheet));
+        sheet.getCell(Coordinate.fromString("B1")).setContent(new FormulaContent("=A1+1", sheet));
+        sheet.getCell(Coordinate.fromString("C1")).setContent(new FormulaContent("=A1*2", sheet));
+
+        assertEquals("#CYCLE!", sheet.getDisplayValue(Coordinate.fromString("A1")));
+        assertEquals("#CYCLE!", sheet.getDisplayValue(Coordinate.fromString("B1")));
+        assertEquals("#CYCLE!", sheet.getDisplayValue(Coordinate.fromString("C1")));
+    }
+
+    @Test
+    void testCycleDoesNotBreakLaterEvaluations() {
+        Spreadsheet sheet = new Spreadsheet();
+        sheet.getCell(Coordinate.fromString("A1")).setContent(new FormulaContent("=A1", sheet));
+        assertEquals("#CYCLE!", sheet.getDisplayValue(Coordinate.fromString("A1")));
+
+        sheet.getCell(Coordinate.fromString("A1")).setContent(new NumericalContent(7));
+        sheet.getCell(Coordinate.fromString("B1")).setContent(new FormulaContent("=A1+1", sheet));
+        assertEquals("8", sheet.getDisplayValue(Coordinate.fromString("B1")));
+    }
+
+    @Test
+    void testDisplayShowsOtherErrors() {
+        Spreadsheet sheet = new Spreadsheet();
+        sheet.getCell(Coordinate.fromString("A1")).setContent(new FormulaContent("=1/0", sheet));
+        sheet.getCell(Coordinate.fromString("B1")).setContent(new TextContent("abc"));
+        sheet.getCell(Coordinate.fromString("C1")).setContent(new FormulaContent("=B1+1", sheet));
+
+        assertEquals("#DIV/0!", sheet.getDisplayValue(Coordinate.fromString("A1")));
+        assertEquals("#ERROR!", sheet.getDisplayValue(Coordinate.fromString("C1")));
+    }
 }

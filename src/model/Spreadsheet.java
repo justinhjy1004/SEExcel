@@ -1,6 +1,7 @@
 package model;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
@@ -29,6 +30,12 @@ public class Spreadsheet {
         return cells.computeIfAbsent(coordinate, Cell::new);
     }
 
+    public List<Cell> getNonEmptyCells() {
+        return cells.values().stream()
+                .filter(cell -> !(cell.getContent() instanceof NoneContent))
+                .toList();
+    }
+
     public void printAsString() {
         printAsString(10, 10);
     }
@@ -48,8 +55,7 @@ public class Spreadsheet {
             System.out.print(String.format("%-8d", r));
             for (int c = 0; c < numCols; c++) {
                 Coordinate coord = new Coordinate(getColumnName(c), r);
-                Cell cell = getCell(coord);
-                String displayValue = cell.getContent().getAsString();
+                String displayValue = getDisplayValue(coord);
 
                 // Truncate long strings for cleaner console output
                 if (displayValue.length() > 12) {
@@ -71,6 +77,37 @@ public class Spreadsheet {
             temp = (temp / 26) - 1;
         }
         return columnName.toString();
+    }
+
+    /**
+     * The text shown for a cell: formulas are evaluated, and an evaluation failure is shown as an error
+     * marker instead of propagating (#CYCLE! for a circular reference, #DIV/0! for division by zero,
+     * #ERROR! for anything else, e.g. text used as a number or an unknown function).
+     */
+    public String getDisplayValue(Coordinate coordinate) {
+        Content content = getCell(coordinate).getContent();
+        if (content instanceof NumericalContent) {
+            return formatNumber(content.getAsNumber());
+        }
+        if (!(content instanceof FormulaContent)) {
+            return content.getAsString();
+        }
+        try {
+            return formatNumber(evaluateCell(coordinate));
+        } catch (CircularDependencyException e) {
+            return "#CYCLE!";
+        } catch (ArithmeticException e) {
+            return "#DIV/0!";
+        } catch (RuntimeException e) {
+            return "#ERROR!";
+        }
+    }
+
+    private static String formatNumber(double value) {
+        if (value == Math.rint(value) && !Double.isInfinite(value)) {
+            return String.valueOf((long) value); // 4 rather than 4.0
+        }
+        return String.valueOf(value);
     }
 
     public double evaluateCell(Coordinate coordinate) {
